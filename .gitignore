@@ -1,0 +1,19 @@
+# Backups do próprio instalador — nunca vão para o repositório.
+.dotfiles-backup/
+
+# Rascunhos e cópias de segurança de editores
+*.bak
+*.orig
+*.rej
+*~
+*.swp
+
+# Sistema operacional
+.DS_Store
+Thumbs.db
+
+# Manifesto local: cada máquina tem o seu, derivado de dotfiles.conf.exemplo.
+/dotfiles.conf
+
+# Diretórios temporários de teste
+/tmp-teste/
