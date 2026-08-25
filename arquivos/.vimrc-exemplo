@@ -1,0 +1,122 @@
+" ~/.vimrc — instalado por dotfiles-installer.
+" Sem plugins e sem gerenciador: só o que o Vim já traz, configurado direito.
+
+set nocompatible              " Vim, não vi
+filetype plugin indent on
+syntax enable
+
+" ---------------------------------------------------------------------------
+" Interface
+" ---------------------------------------------------------------------------
+set number relativenumber     " número absoluto na linha atual, relativo nas outras
+set cursorline
+set ruler laststatus=2
+set showcmd showmode
+set wildmenu
+set wildmode=longest:full,full
+set wildignore=*.o,*.pyc,*.class,*/.git/*,*/node_modules/*
+set scrolloff=5 sidescrolloff=8
+set lazyredraw                " não redesenha durante macros; deixa tudo mais rápido
+set ttyfast
+set title
+set belloff=all
+
+" ---------------------------------------------------------------------------
+" Edição
+" ---------------------------------------------------------------------------
+set expandtab tabstop=4 shiftwidth=4 softtabstop=4
+set shiftround                " indentação sempre em múltiplos de shiftwidth
+set autoindent smartindent
+set backspace=indent,eol,start
+set textwidth=0
+set formatoptions+=j          " remove o comentário duplicado ao juntar linhas
+set nojoinspaces
+set list listchars=tab:»\ ,trail:·,nbsp:␣,extends:›,precedes:‹
+
+" ---------------------------------------------------------------------------
+" Busca
+" ---------------------------------------------------------------------------
+set ignorecase smartcase      " sem caixa, a não ser que você escreva uma maiúscula
+set incsearch hlsearch
+set gdefault                  " :s troca a linha inteira sem precisar do /g
+
+" ---------------------------------------------------------------------------
+" Arquivos e recuperação
+" ---------------------------------------------------------------------------
+set hidden                    " permite trocar de buffer com alterações pendentes
+set autoread
+set confirm                   " pergunta em vez de recusar quando há mudanças não salvas
+set encoding=utf-8
+set fileformats=unix,dos
+
+" Undo persistente: desfazer continua funcionando depois de fechar o Vim.
+if has('persistent_undo')
+  let s:dir_undo = expand('~/.vim/undo')
+  if !isdirectory(s:dir_undo)
+    call mkdir(s:dir_undo, 'p', 0700)
+  endif
+  let &undodir = s:dir_undo
+  set undofile undolevels=1000 undoreload=10000
+endif
+
+" Backups e swap fora do diretório de trabalho, para não poluir o projeto.
+let s:dir_backup = expand('~/.vim/backup')
+if !isdirectory(s:dir_backup)
+  call mkdir(s:dir_backup, 'p', 0700)
+endif
+let &backupdir = s:dir_backup . '//'
+let &directory = s:dir_backup . '//'
+set backup writebackup swapfile
+set updatetime=300
+
+" ---------------------------------------------------------------------------
+" Atalhos
+" ---------------------------------------------------------------------------
+let mapleader = ' '
+
+nnoremap <leader>w :write<CR>
+nnoremap <leader>q :quit<CR>
+nnoremap <leader><space> :nohlsearch<CR>
+nnoremap <leader>e :edit $MYVIMRC<CR>
+nnoremap <leader>r :source $MYVIMRC<CR>
+
+" Navegação entre janelas sem o prefixo <C-w>.
+nnoremap <C-h> <C-w>h
+nnoremap <C-j> <C-w>j
+nnoremap <C-k> <C-w>k
+nnoremap <C-l> <C-w>l
+
+" Move linha por linha visual quando o texto está quebrado.
+nnoremap j gj
+nnoremap k gk
+
+" Mantém a seleção depois de indentar em modo visual.
+vnoremap < <gv
+vnoremap > >gv
+
+" Escrever com sudo depois de abrir sem permissão.
+cnoremap w!! execute 'silent! write !sudo tee % >/dev/null' <bar> edit!
+
+" ---------------------------------------------------------------------------
+" Automatismos
+" ---------------------------------------------------------------------------
+augroup vimrc_local
+  autocmd!
+  " Volta para a linha em que o arquivo estava ao ser fechado.
+  autocmd BufReadPost *
+        \ if line("'\"") > 0 && line("'\"") <= line('$') |
+        \   execute 'normal! g`"' |
+        \ endif
+  " Remove espaço em branco no fim das linhas ao salvar.
+  autocmd BufWritePre * let s:pos = getpos('.') | %s/\s\+$//e | call setpos('.', s:pos)
+  " Convenções por tipo de arquivo.
+  autocmd FileType make setlocal noexpandtab
+  autocmd FileType yaml,json,html,css setlocal shiftwidth=2 softtabstop=2
+  autocmd FileType gitcommit setlocal textwidth=72 spell spelllang=pt,en
+  autocmd FileType markdown setlocal textwidth=80 spell spelllang=pt,en
+augroup END
+
+" Ponto de extensão local, fora do controle de versão.
+if filereadable(expand('~/.vimrc.local'))
+  source ~/.vimrc.local
+endif

@@ -1,0 +1,28 @@
+# ~/.editorconfig — padrões de formatação respeitados pela maioria dos editores.
+# Um .editorconfig no raiz de um projeto sobrescreve este.
+
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+indent_style = space
+indent_size = 4
+
+[*.{js,jsx,ts,tsx,json,yml,yaml,html,css,scss}]
+indent_size = 2
+
+[*.{md,markdown}]
+# Dois espaços no fim da linha são quebra de linha em Markdown.
+trim_trailing_whitespace = false
+
+[Makefile]
+indent_style = tab
+
+[*.{sh,bash}]
+indent_size = 4
+
+[*.go]
+indent_style = tab

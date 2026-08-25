@@ -1,0 +1,124 @@
+# ~/.bashrc — configuração de shell interativo.
+#
+# Instalado por dotfiles-installer. Se você editar este arquivo no HOME e ele
+# for um symlink, estará editando o arquivo do repositório — que é justamente
+# a graça do modo `symlink`.
+
+# Sai cedo em shells não interativos: scripts que fazem `source ~/.bashrc`
+# não deveriam herdar prompt, aliases nem histórico.
+case $- in
+    *i*) ;;
+      *) return ;;
+esac
+
+# ---------------------------------------------------------------------------
+# Histórico
+# ---------------------------------------------------------------------------
+HISTCONTROL=ignoreboth        # não guarda duplicatas nem linhas iniciadas por espaço
+HISTSIZE=50000
+HISTFILESIZE=100000
+HISTTIMEFORMAT='%F %T '       # carimbo de tempo em cada entrada
+shopt -s histappend           # acrescenta ao histórico em vez de sobrescrever
+shopt -s cmdhist              # comando multilinha vira uma entrada só
+
+# Grava o histórico a cada comando: com vários terminais abertos, sem isto o
+# último a fechar apaga o histórico dos outros.
+PROMPT_COMMAND="history -a${PROMPT_COMMAND:+; $PROMPT_COMMAND}"
+
+# ---------------------------------------------------------------------------
+# Comportamento do shell
+# ---------------------------------------------------------------------------
+shopt -s checkwinsize         # atualiza LINES/COLUMNS depois de cada comando
+shopt -s globstar 2>/dev/null # ** percorre subdiretórios
+shopt -s cdspell              # corrige erros de digitação simples no cd
+shopt -s no_empty_cmd_completion
+
+# ---------------------------------------------------------------------------
+# Prompt: usuário@máquina, diretório, ramo do git e status do último comando
+# ---------------------------------------------------------------------------
+__ramo_git() {
+    local ramo
+    ramo=$(git symbolic-ref --short HEAD 2>/dev/null) || return 0
+    local sujo=''
+    git diff --quiet --ignore-submodules HEAD 2>/dev/null || sujo='*'
+    printf ' (%s%s)' "$ramo" "$sujo"
+}
+
+__prompt() {
+    local codigo=$?
+    local verde='\[\033[32m\]' azul='\[\033[34m\]' verm='\[\033[31m\]'
+    local cinza='\[\033[90m\]' zero='\[\033[0m\]'
+    local marca='\$'
+    [[ $codigo -ne 0 ]] && marca="${verm}[${codigo}]${zero} \$"
+    PS1="${verde}\u@\h${zero}:${azul}\w${zero}${cinza}\$(__ramo_git)${zero} ${marca} "
+}
+PROMPT_COMMAND="__prompt${PROMPT_COMMAND:+; $PROMPT_COMMAND}"
+
+# ---------------------------------------------------------------------------
+# Cores e paginação
+# ---------------------------------------------------------------------------
+if [[ -x /usr/bin/dircolors ]]; then
+    eval "$(dircolors -b 2>/dev/null)"
+fi
+export LESS='-R -F -X -i'     # cores ANSI, não pagina se cabe na tela, busca sem caixa
+export PAGER=less
+export EDITOR=${EDITOR:-vim}
+export VISUAL=$EDITOR
+
+# ---------------------------------------------------------------------------
+# Atalhos
+# ---------------------------------------------------------------------------
+alias ls='ls --color=auto'
+alias ll='ls -alFh'
+alias la='ls -A'
+alias grep='grep --color=auto'
+alias ..='cd ..'
+alias ...='cd ../..'
+
+# Rede de segurança: pergunta antes de destruir e avisa antes de sobrescrever.
+alias rm='rm -I --preserve-root'
+alias cp='cp -i'
+alias mv='mv -i'
+
+alias g='git'
+alias gs='git status --short --branch'
+alias gd='git diff'
+alias gl='git log --oneline --graph --decorate -20'
+
+# mkdir + cd numa tacada só.
+mkcd() {
+    [[ $# -eq 1 ]] || { printf 'uso: mkcd <diretório>\n' >&2; return 2; }
+    mkdir -p -- "$1" && cd -- "$1" || return 1
+}
+
+# Extrai qualquer arquivo compactado sem lembrar as flags de cada um.
+extrair() {
+    [[ -f $1 ]] || { printf 'extrair: não é um arquivo: %s\n' "${1:-}" >&2; return 2; }
+    case $1 in
+        *.tar.bz2|*.tbz2) tar xjf   -- "$1" ;;
+        *.tar.gz|*.tgz)   tar xzf   -- "$1" ;;
+        *.tar.xz)         tar xJf   -- "$1" ;;
+        *.tar)            tar xf    -- "$1" ;;
+        *.gz)             gunzip    -- "$1" ;;
+        *.bz2)            bunzip2   -- "$1" ;;
+        *.zip)            unzip     -- "$1" ;;
+        *) printf 'extrair: formato desconhecido: %s\n' "$1" >&2; return 1 ;;
+    esac
+}
+
+# Completação do bash, quando disponível.
+if ! shopt -oq posix; then
+    if [[ -f /usr/share/bash-completion/bash_completion ]]; then
+        # shellcheck disable=SC1091
+        . /usr/share/bash-completion/bash_completion
+    elif [[ -f /etc/bash_completion ]]; then
+        # shellcheck disable=SC1091
+        . /etc/bash_completion
+    fi
+fi
+
+# Ponto de extensão local, fora do controle de versão.
+if [[ -f ~/.bashrc.local ]]; then
+    # shellcheck disable=SC1090
+    . ~/.bashrc.local
+fi

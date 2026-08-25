@@ -1,0 +1,86 @@
+# dotfiles.conf — manifesto declarativo do instalador.
+#
+# Copie para `dotfiles.conf` e ajuste:   cp dotfiles.conf.exemplo dotfiles.conf
+#
+# ---------------------------------------------------------------------------
+# FORMATO
+# ---------------------------------------------------------------------------
+# Uma diretiva por linha, campos separados por espaços em branco. Linhas vazias
+# e tudo depois de `#` são ignorados.
+#
+#   <modo>   <origem>   <destino>   <perfis>
+#   exigir   <comando>  <perfis>
+#
+# modo     symlink | copia | anexar
+# origem   caminho relativo à raiz DESTE repositório (normalmente arquivos/…)
+# destino  caminho relativo ao HOME. Nunca absoluto, nunca com `..`, nunca `~`.
+# perfis   lista separada por vírgulas, SEM espaços. `*` = todos os perfis.
+#
+# Nomes de arquivo com espaço não são suportados: o parser recusa a linha em
+# vez de tentar adivinhar onde um campo termina.
+#
+# ---------------------------------------------------------------------------
+# OS TRÊS MODOS
+# ---------------------------------------------------------------------------
+# symlink  Cria ~/destino como link para o arquivo do repositório. Editar o
+#          arquivo no HOME edita o do repositório — é o que você quer para
+#          configuração versionada. O instalador recusa criar link para um
+#          alvo que não existe.
+#
+# copia    Copia o arquivo, preservando modo e mtime. Use quando o arquivo vai
+#          receber conteúdo específico da máquina (nome, e-mail, tokens) que
+#          não deve voltar para o repositório.
+#
+# anexar   Insere o conteúdo da origem DENTRO de um arquivo já existente,
+#          cercado por marcadores:
+#
+#              # >>> dotfiles-installer:trecho-comum.sh >>>
+#              …conteúdo…
+#              # <<< dotfiles-installer:trecho-comum.sh <<<
+#
+#          Reinstalar reconhece os marcadores e SUBSTITUI o bloco no lugar —
+#          nunca acrescenta uma segunda cópia. O resto do arquivo é preservado
+#          byte a byte. O nome do bloco vem do nome do arquivo de origem, então
+#          vários trechos podem conviver no mesmo destino.
+#          `anexar` se recusa a escrever através de um symlink.
+#
+# ---------------------------------------------------------------------------
+# DEPENDÊNCIAS
+# ---------------------------------------------------------------------------
+# `exigir` declara comandos que precisam existir antes de instalar. O
+# instalador confere TODOS e lista de uma vez os que faltam, em vez de abortar
+# no primeiro.
+
+exigir   git         *
+exigir   vim         dev,trabalho
+exigir   awk         *
+
+# ---------------------------------------------------------------------------
+# ARQUIVOS
+# ---------------------------------------------------------------------------
+# modo      origem                             destino             perfis
+
+# O shell interativo: link, para editar no HOME e versionar direto.
+symlink   arquivos/.bashrc-exemplo             .bashrc             *
+
+# O vimrc segue o mesmo raciocínio, mas só em máquinas de desenvolvimento.
+symlink   arquivos/.vimrc-exemplo              .vimrc              base,dev,trabalho
+
+# O gitconfig é CÓPIA: guarda nome e e-mail, que mudam de máquina para máquina.
+copia     arquivos/.gitconfig-exemplo          .gitconfig          *
+
+# Lista global de ignorados, referenciada por core.excludesfile.
+copia     arquivos/.gitignore-global-exemplo   .gitignore_global   *
+
+# Padrões de formatação, só onde se escreve código.
+copia     arquivos/.editorconfig-exemplo       .editorconfig       dev,trabalho
+
+# Trechos anexados: os dois vão para o MESMO arquivo, cada um com seu bloco.
+# Reexecutar atualiza cada bloco no lugar, sem duplicar nenhum dos dois.
+anexar    arquivos/trecho-comum.sh             .bashrc.local       *
+anexar    arquivos/trecho-trabalho.sh          .bashrc.local       trabalho
+
+# Exemplos de coisas que o instalador RECUSA (descomente para ver o erro):
+# symlink   arquivos/.bashrc-exemplo   /etc/bashrc        *   # destino absoluto
+# symlink   arquivos/.bashrc-exemplo   ../fora/.bashrc    *   # escapa do HOME
+# symlink   arquivos/nao-existe        .qualquer          *   # origem inexistente

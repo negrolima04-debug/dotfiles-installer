@@ -1,0 +1,36 @@
+# ~/.gitignore_global — o que nunca deve entrar em commit, em nenhum repositório.
+# Referenciado por core.excludesfile no .gitconfig.
+
+# Sistema operacional
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+Thumbs.db
+desktop.ini
+
+# Editores
+*.swp
+*.swo
+*~
+.vim/
+.idea/
+.vscode/
+*.sublime-workspace
+.netrwhist
+
+# Ferramentas
+.direnv/
+.envrc.local
+*.log
+*.bak
+*.orig
+*.rej
+
+# Segredos que escapam por acidente
+.env.local
+*.pem
+*.key
+id_rsa
+id_ed25519

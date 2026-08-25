@@ -1,0 +1,86 @@
+# ~/.gitconfig — instalado por dotfiles-installer no modo `copia`.
+#
+# É cópia, e não symlink, de propósito: este arquivo guarda nome e e-mail, que
+# são de cada máquina. Copiando, você edita a sua versão sem sujar o repositório.
+# Preencha [user] depois de instalar.
+
+[user]
+	# name  = Seu Nome
+	# email = voce@exemplo.com
+
+[init]
+	defaultBranch = main
+
+[core]
+	editor = vim
+	# Avisa (mas não impede) espaço em branco no fim da linha e mistura de tab/espaço.
+	whitespace = trailing-space,space-before-tab
+	# Arquivos que nunca devem entrar em commit, em qualquer repositório.
+	excludesfile = ~/.gitignore_global
+	pager = less -FRX
+
+[pull]
+	# Sem merge automático: ou avança rápido, ou o usuário decide.
+	ff = only
+
+[push]
+	default = simple
+	# Cria o ramo remoto correspondente sem precisar de -u na primeira vez.
+	autoSetupRemote = true
+	followTags = true
+
+[fetch]
+	prune = true
+	pruneTags = true
+
+[merge]
+	conflictstyle = zdiff3
+	ff = false
+
+[rebase]
+	autosquash = true
+	autostash = true
+
+[diff]
+	# Heurística que produz diffs bem mais legíveis em código indentado.
+	algorithm = histogram
+	colorMoved = zebra
+	mnemonicPrefix = true
+	renames = copies
+
+[status]
+	showUntrackedFiles = all
+	submoduleSummary = true
+
+[log]
+	date = iso
+
+[rerere]
+	# Lembra como você resolveu um conflito e reaplica sozinho na próxima.
+	enabled = true
+	autoupdate = true
+
+[color]
+	ui = auto
+
+[alias]
+	s  = status --short --branch
+	co = checkout
+	br = branch -vv
+	ci = commit
+	ca = commit --amend --no-edit
+	lg = log --oneline --graph --decorate --all -30
+	last = log -1 --stat
+	unstage = reset HEAD --
+	# Mostra o que ainda não foi enviado para o remoto.
+	pendente = log --oneline @{upstream}..HEAD
+	# Lista os ramos por atividade recente, o mais útil no dia a dia.
+	ramos = for-each-ref --sort=-committerdate --format='%(committerdate:short) %(refname:short)' refs/heads/
+
+[help]
+	# Espera 1,5 s antes de rodar o comando que ele acha que você quis digitar.
+	autocorrect = 15
+
+[transfer]
+	# Recusa objetos corrompidos em vez de gravá-los.
+	fsckobjects = true
